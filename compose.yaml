@@ -1,0 +1,38 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: nestjs_crm_task_manager
+      MYSQL_USER: crm_app
+      MYSQL_PASSWORD: "${CRM_DOCKER_DB_PASSWORD:?Set CRM_DOCKER_DB_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${CRM_DOCKER_ROOT_PASSWORD:?Set CRM_DOCKER_ROOT_PASSWORD}"
+    volumes:
+      - crm_mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" -D "$$MYSQL_DATABASE" -e "SELECT 1"'
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: "3001"
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USERNAME: crm_app
+      DB_PASSWORD: "${CRM_DOCKER_DB_PASSWORD:?Set CRM_DOCKER_DB_PASSWORD}"
+      DB_DATABASE: nestjs_crm_task_manager
+      DB_SYNCHRONIZE: "true"
+      JWT_SECRET: "${CRM_DOCKER_JWT_SECRET:?Set CRM_DOCKER_JWT_SECRET}"
+    ports:
+      - "127.0.0.1:3002:3001"
+
+volumes:
+  crm_mysql_data:
